@@ -10,6 +10,7 @@ app = Flask(__name__)
 BASE_DIRECTORY = Path(__file__).resolve().parent
 DATABASE_PATH = BASE_DIRECTORY / "finance.db"
 ACCOUNT_ID = "ACC-1001"
+MAX_AMOUNT_CENTS = 1_000_000_00  # $1,000,000 per transaction
 
 
 def get_db():
@@ -145,14 +146,19 @@ def get_account():
 
 @app.post("/api/deposit")
 def deposit():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = {}
+
     amount_cents = money_to_cents(data.get("amount"))
+    if amount_cents is not None and amount_cents > MAX_AMOUNT_CENTS:
+        amount_cents = None
 
     if amount_cents is None:
         return jsonify(
             {
                 "success": False,
-                "error": "Enter a valid amount greater than zero.",
+                "error": "Enter a valid amount between 0.01 and 1000000.00.",
             }
         ), 400
 
@@ -206,14 +212,19 @@ def deposit():
 
 @app.post("/api/withdraw")
 def withdraw():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = {}
+
     amount_cents = money_to_cents(data.get("amount"))
+    if amount_cents is not None and amount_cents > MAX_AMOUNT_CENTS:
+        amount_cents = None
 
     if amount_cents is None:
         return jsonify(
             {
                 "success": False,
-                "error": "Enter a valid amount greater than zero.",
+                "error": "Enter a valid amount between 0.01 and 1000000.00.",
             }
         ), 400
 
